@@ -174,14 +174,23 @@ function repeatBar(score){
     <div class="repeat-bar-wrap"><div class="repeat-bar-fill" style="width:${pct}%;background:${col}"></div></div>
   </div>`;
 }
-function qualityBar(rejRate, appRate){
-  const rejPct = Math.round((rejRate || 0) * 100);
-  const appPct = Math.round((appRate || 0) * 100);
-  const col = rejPct > 35 ? 'var(--crit)' : rejPct > 20 ? 'var(--warn)' : 'var(--ok)';
+function qualityBar(rejRate, appRate, unrevRate){
+  const rej = Math.round((rejRate || 0) * 100);
+  const app = Math.round((appRate || 0) * 100);
+  const unrev = Math.min(100 - rej - app, Math.round((unrevRate || 0) * 100));
+  const rejCol = rej > 35 ? 'var(--crit)' : rej > 20 ? 'var(--warn)' : 'var(--ok)';
   return `<div style="margin-top:10px">
-    <div class="ghead" style="display:inline">Rejection rate: </div>
-    <span style="font-family:var(--mono);font-size:12px;color:${col}">${rejPct}% rejected · ${appPct}% approved</span>
-    <div class="repeat-bar-wrap"><div class="repeat-bar-fill" style="width:${rejPct}%;background:${col}"></div></div>
+    <div class="ghead">Enforcement quality</div>
+    <div style="display:flex;height:10px;border-radius:4px;overflow:hidden;margin:6px 0 4px">
+      <div style="width:${app}%;background:var(--ok);transition:width .3s"></div>
+      <div style="width:${rej}%;background:${rejCol};transition:width .3s"></div>
+      <div style="width:${unrev}%;background:var(--muted);opacity:0.4;transition:width .3s"></div>
+    </div>
+    <div style="display:flex;gap:12px;font-family:var(--mono);font-size:11px">
+      <span style="color:var(--ok)">${app}% approved</span>
+      <span style="color:${rejCol}">${rej}% rejected</span>
+      <span style="color:var(--muted)">${unrev}% unreviewed</span>
+    </div>
   </div>`;
 }
 
@@ -384,13 +393,12 @@ function renderDetail(h){
         <div class="metric"><div class="v">${sev}</div><div class="k">Mean severity</div></div>
         <div class="metric"><div class="v">${h.n_devices}</div><div class="k">Patrol units</div></div>
         <div class="metric"><div class="v" style="color:${trendCol}">${trendLabel}</div><div class="k">Trend</div></div>
-        <div class="metric"><div class="v">${Math.round((h.approval_rate||0)*100)}%</div><div class="k">Approved</div></div>
       </div>
       <div class="gridwrap" style="margin-bottom:12px">
         <div class="ghead">Monthly trend · Nov 2023 → Apr 2024</div>
         ${sparkline(mc)}
         ${repeatBar(h.repeat_score)}
-        ${qualityBar(h.rejection_rate, h.approval_rate)}
+        ${qualityBar(h.rejection_rate, h.approval_rate, h.unreviewed_rate)}
       </div>
       <div class="gridwrap">
         <div class="ghead">When it happens · hour × weekday</div>
