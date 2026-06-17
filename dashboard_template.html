@@ -13,8 +13,8 @@
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
     height:100vh;overflow:hidden;display:flex;flex-direction:column}
-  header{padding:14px 22px;border-bottom:1px solid var(--line);display:flex;
-    align-items:baseline;gap:18px;background:linear-gradient(180deg,#10171f,#0c1116)}
+  header{padding:10px 22px;border-bottom:1px solid var(--line);display:flex;
+    align-items:center;gap:18px;background:linear-gradient(180deg,#10171f,#0c1116);flex-wrap:wrap}
   header h1{font-size:18px;margin:0;letter-spacing:.5px;font-weight:700}
   header h1 b{color:var(--hi)}
   header .tag{font-family:var(--mono);font-size:11px;color:var(--muted);
@@ -22,9 +22,22 @@
   header .spacer{flex:1}
   header .stat{font-family:var(--mono);font-size:12px;color:var(--muted)}
   header .stat b{color:var(--ink);font-size:15px}
+  #btn-under{font-family:var(--mono);font-size:11px;background:transparent;
+    border:1px solid var(--ok);color:var(--ok);padding:4px 10px;border-radius:4px;
+    cursor:pointer;transition:background .15s}
+  #btn-under.active{background:var(--ok);color:var(--bg)}
   main{flex:1;display:grid;grid-template-columns:340px 1fr 300px;min-height:0}
-  .rail{border-right:1px solid var(--line);overflow-y:auto;background:var(--panel)}
-  .rail h2,.right h2{font-size:11px;text-transform:uppercase;letter-spacing:1.5px;
+  .rail{border-right:1px solid var(--line);overflow-y:auto;background:var(--panel);
+    display:flex;flex-direction:column}
+  .tabs{display:flex;border-bottom:1px solid var(--line);position:sticky;top:0;
+    background:var(--panel);z-index:3}
+  .tab-btn{flex:1;padding:10px 4px;font-family:var(--mono);font-size:10px;
+    text-transform:uppercase;letter-spacing:1px;color:var(--muted);
+    border:none;background:transparent;cursor:pointer;border-bottom:2px solid transparent;
+    transition:color .12s,border-color .12s}
+  .tab-btn.active{color:var(--hi);border-bottom-color:var(--hi)}
+  #list{flex:1}
+  .right h2{font-size:11px;text-transform:uppercase;letter-spacing:1.5px;
     color:var(--muted);margin:0;padding:14px 16px 8px;font-family:var(--mono);
     position:sticky;top:0;background:var(--panel);z-index:2}
   .hs{padding:11px 16px;border-bottom:1px solid var(--line);cursor:pointer;
@@ -37,9 +50,6 @@
   .hs.active .rank{color:var(--hi)}
   .hs .name{font-weight:600;font-size:14px;line-height:1.2}
   .hs .sub{font-size:11px;color:var(--muted);margin-top:2px;font-family:var(--mono)}
-  .pri{text-align:right}
-  .pri .num{font-family:var(--mono);font-weight:700;font-size:17px}
-  .pri .lbl{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
   .bar{height:3px;background:var(--grid0);border-radius:2px;margin-top:5px;overflow:hidden}
   .bar i{display:block;height:100%;border-radius:2px}
   #map{height:100%;background:#f2f2f0}
@@ -47,9 +57,9 @@
   .detail{padding:16px}
   .detail .area{font-size:17px;font-weight:700;margin-bottom:2px}
   .detail .st{font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:14px}
-  .metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:18px}
+  .metrics{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px}
   .metric{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:9px 11px}
-  .metric .v{font-family:var(--mono);font-size:19px;font-weight:700}
+  .metric .v{font-family:var(--mono);font-size:17px;font-weight:700}
   .metric .k{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-top:2px}
   .gridwrap{margin-top:6px}
   .ghead{font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);
@@ -59,18 +69,36 @@
     text-align:center;padding:0}
   table.heat th.h{font-size:7px;color:#5a6b7d}
   table.heat td.cell{border:1px solid var(--bg);border-radius:2px}
-  .legend{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:10px;color:var(--muted);font-family:var(--mono)}
+  .legend{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:10px;
+    color:var(--muted);font-family:var(--mono)}
   .legend i{width:12px;height:12px;border-radius:2px;display:inline-block}
   .sched{margin-top:18px}
-  .sched .row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line);
-    font-size:12px;font-family:var(--mono)}
+  .sched .row{display:flex;justify-content:space-between;padding:7px 0;
+    border-bottom:1px solid var(--line);font-size:12px;font-family:var(--mono)}
   .sched .row .w{color:var(--hi);font-weight:600}
   .sched .row .n{color:var(--muted)}
   .empty{padding:40px 20px;text-align:center;color:var(--muted);font-size:13px;line-height:1.6}
-  .note{padding:12px 16px;font-size:11px;color:var(--muted);line-height:1.5;border-top:1px solid var(--line);font-family:var(--mono)}
-  .leaflet-popup-content-wrapper{background:var(--panel2);color:var(--ink);border-radius:6px;border:1px solid var(--line)}
+  .note{padding:12px 16px;font-size:11px;color:var(--muted);line-height:1.5;
+    border-top:1px solid var(--line);font-family:var(--mono)}
+  .leaflet-popup-content-wrapper{background:var(--panel2);color:var(--ink);
+    border-radius:6px;border:1px solid var(--line)}
   .leaflet-popup-tip{background:var(--panel2)}
   .pop b{color:var(--hi)}
+  .sparkbar-wrap{display:flex;gap:3px;align-items:flex-end;height:36px;padding:4px 0 0}
+  .sparkbar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px}
+  .sparkbar-col .bar-body{width:100%;background:var(--grid0);height:24px;
+    display:flex;align-items:flex-end;border-radius:2px;overflow:hidden}
+  .sparkbar-col .bar-fill{width:100%;background:var(--hi);transition:height .3s}
+  .sparkbar-col .bar-lbl{font-size:7px;color:var(--muted);font-family:var(--mono)}
+  .repeat-bar-wrap{height:4px;background:var(--grid0);border-radius:2px;
+    margin-top:4px;overflow:hidden}
+  .repeat-bar-fill{height:100%;border-radius:2px}
+  .offender-table{width:100%;border-collapse:collapse;font-size:12px;padding:8px 0}
+  .offender-table th{font-size:10px;color:var(--muted);font-family:var(--mono);
+    padding:6px 8px;text-align:left;border-bottom:1px solid var(--line)}
+  .offender-table td{padding:6px 8px;border-bottom:1px solid var(--grid0)}
+  .offender-table td.num{text-align:right;font-family:var(--mono);color:var(--crit)}
+  .badge{font-size:10px;font-family:var(--mono);margin-left:4px}
 </style>
 
 <header>
@@ -79,14 +107,18 @@
   <div class="spacer"></div>
   <span class="stat"><b id="s-hot">—</b> hotspots</span>
   <span class="stat"><b id="s-vol">—</b> violations</span>
-  <span class="stat"><b id="s-top">—</b>% in top-10 zones</span>
+  <span class="stat"><b id="s-top">—</b>% in top-10</span>
+  <span class="stat"><b id="s-emg">—</b> emerging</span>
+  <button id="btn-under" onclick="toggleUnder()">Show Under-Patrolled</button>
 </header>
 <main>
   <aside class="rail">
-    <h2>Enforcement Priority ▾</h2>
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="priority" onclick="setTab('priority')">Priority</button>
+      <button class="tab-btn" data-tab="emerging" onclick="setTab('emerging')">Emerging</button>
+      <button class="tab-btn" data-tab="offenders" onclick="setTab('offenders')">Repeat Offenders</button>
+    </div>
     <div id="list"></div>
-    <div class="note">Ranked by priority score = volume × severity × temporal concentration.
-      Severity weights main-road & near-crossing parking highest — those choke flow most.</div>
   </aside>
   <div id="map"></div>
   <aside class="right">
@@ -97,86 +129,205 @@
 </main>
 
 <script>
-// ---- Data is injected at build time from the pipeline outputs ----
-const HOTSPOTS = __HOTSPOTS__;
-const SCHEDULE = __SCHEDULE__;
-const SUMMARY  = __SUMMARY__;
-const HEAT     = __HEAT__;   // {hotspot_id: [[dow][hour] counts]}
+const HOTSPOTS      = __HOTSPOTS__;
+const SCHEDULE      = __SCHEDULE__;
+const SUMMARY       = __SUMMARY__;
+const HEAT          = __HEAT__;
+const UNDERPATROLLED = __UNDERPATROLLED__;
+const OFFENDERS     = __OFFENDERS__;
 
-const DOW=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
-function priColor(p){ return p>=70?'var(--crit)':p>=45?'var(--warn)':'var(--ok)'; }
+const DOW = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const MONTHS = ['Nov','Dec','Jan','Feb','Mar','Apr'];
+
+function priColor(p){
+  return p >= 70 ? 'var(--crit)' : p >= 45 ? 'var(--warn)' : 'var(--ok)';
+}
+
+function trendBadge(trend){
+  const icon  = {rising:'▲', declining:'▼', stable:'—'}[trend] || '—';
+  const color = {rising:'var(--crit)', declining:'var(--ok)', stable:'var(--muted)'}[trend] || 'var(--muted)';
+  return `<span class="badge" style="color:${color}">${icon}</span>`;
+}
+
+function sparkline(counts){
+  if(!counts || !counts.length) return '';
+  const mx = Math.max(1, ...counts);
+  const bars = counts.map((c, i) => {
+    const pct = Math.round((c / mx) * 100);
+    return `<div class="sparkbar-col">
+      <div class="bar-body"><div class="bar-fill" style="height:${pct}%;opacity:${0.4 + 0.6 * pct / 100}"></div></div>
+      <div class="bar-lbl">${MONTHS[i] || ''}</div>
+    </div>`;
+  }).join('');
+  return `<div class="sparkbar-wrap">${bars}</div>`;
+}
+
+function repeatBar(score){
+  const pct = Math.round((score || 0) * 100);
+  const col = pct > 40 ? 'var(--crit)' : pct > 20 ? 'var(--warn)' : 'var(--ok)';
+  return `<div style="margin-top:12px">
+    <div class="ghead" style="display:inline">Repeat offenders: </div>
+    <span style="font-family:var(--mono);font-size:12px;color:${col}">${pct}% of cases</span>
+    <div class="repeat-bar-wrap"><div class="repeat-bar-fill" style="width:${pct}%;background:${col}"></div></div>
+  </div>`;
+}
 
 // header stats
 document.getElementById('s-hot').textContent = SUMMARY.n_hotspots;
-document.getElementById('s-vol').textContent = (SUMMARY.after_sweep_dedup||0).toLocaleString();
+document.getElementById('s-vol').textContent = (SUMMARY.after_sweep_dedup || 0).toLocaleString();
 document.getElementById('s-top').textContent = SUMMARY.top10_share_of_violations;
+document.getElementById('s-emg').textContent = SUMMARY.n_emerging || 0;
 
 // map
-const map = L.map('map',{zoomControl:true}).setView([12.95,77.62],12);
+const map = L.map('map', {zoomControl: true}).setView([12.95, 77.62], 12);
 L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
-  {attribution:'© OpenStreetMap © CARTO',subdomains:'abcd',maxZoom:19}).addTo(map);
+  {attribution:'© OpenStreetMap © CARTO', subdomains:'abcd', maxZoom:19}).addTo(map);
 
-const markers={};
-HOTSPOTS.forEach((h,i)=>{
-  const r = 7 + Math.sqrt(h.volume)/6;
-  const m = L.circleMarker([h.lat,h.lon],{
-    radius:r, color:priColor(h.priority), weight:2.5,
-    fillColor:priColor(h.priority), fillOpacity:.55
+const markers = {};
+HOTSPOTS.forEach((h, i) => {
+  const fp = h.final_priority != null ? h.final_priority : h.priority;
+  const r = 7 + Math.sqrt(h.volume) / 6;
+  const m = L.circleMarker([h.lat, h.lon], {
+    radius: r, color: priColor(fp), weight: 2.5,
+    fillColor: priColor(fp), fillOpacity: .55
   }).addTo(map);
   m.bindPopup(`<div class="pop"><b>#${i+1} ${h.area}</b><br>${h.police_station}<br>
-    Priority <b>${h.priority}</b> · ${h.volume} cases</div>`);
-  m.on('click',()=>select(h.hotspot_id));
-  markers[h.hotspot_id]=m;
+    Final priority <b>${fp}</b> · ${h.volume} cases · ${trendBadge(h.trend)} ${h.trend||''}</div>`);
+  m.on('click', () => select(h.hotspot_id));
+  markers[h.hotspot_id] = m;
 });
 
-// priority rail
-const list=document.getElementById('list');
-HOTSPOTS.forEach((h,i)=>{
-  const el=document.createElement('div');
-  el.className='hs'; el.dataset.id=h.hotspot_id;
-  el.innerHTML=`<div class="rank">${i+1}</div>
-    <div><div class="name">${h.area}</div>
+// under-patrolled layer
+let underLayer = null;
+let showUnder = false;
+function buildUnderLayer(){
+  underLayer = L.layerGroup();
+  UNDERPATROLLED.forEach(z => {
+    L.circleMarker([z.lat, z.lon], {
+      radius: 7, color: '#36cfc9', weight: 2,
+      fillColor: '#36cfc9', fillOpacity: 0.35
+    }).bindPopup(`<div class="pop"><b>Under-patrolled zone</b><br>
+      ${z.violation_count} violations · ${z.unique_devices} patrol unit(s)<br>
+      Score: <b>${z.underpatrol_score}</b></div>`)
+    .addTo(underLayer);
+  });
+}
+function toggleUnder(){
+  if(!underLayer) buildUnderLayer();
+  showUnder = !showUnder;
+  const btn = document.getElementById('btn-under');
+  if(showUnder){ underLayer.addTo(map); btn.classList.add('active'); btn.textContent='Hide Under-Patrolled'; }
+  else { underLayer.remove(); btn.classList.remove('active'); btn.textContent='Show Under-Patrolled'; }
+}
+
+// tabs
+let activeTab = 'priority';
+function setTab(tab){
+  activeTab = tab;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  renderList();
+}
+
+function renderHotspotCard(list, h, i){
+  const el = document.createElement('div');
+  el.className = 'hs'; el.dataset.id = h.hotspot_id;
+  const fp = h.final_priority != null ? h.final_priority : h.priority;
+  el.innerHTML = `<div class="rank">${i + 1}</div>
+    <div><div class="name">${h.area}${trendBadge(h.trend)}</div>
       <div class="sub">${h.police_station} · ${h.volume} cases</div>
-      <div class="bar"><i style="width:${h.priority}%;background:${priColor(h.priority)}"></i></div></div>
-    <div class="pri"><div class="num" style="color:${priColor(h.priority)}">${h.priority}</div>
+      <div class="bar"><i style="width:${fp}%;background:${priColor(fp)}"></i></div></div>
+    <div class="pri"><div class="num" style="color:${priColor(fp)}">${fp}</div>
       <div class="lbl">priority</div></div>`;
-  el.onclick=()=>select(h.hotspot_id);
+  el.onclick = () => select(h.hotspot_id);
   list.appendChild(el);
-});
+}
+
+function renderList(){
+  const list = document.getElementById('list');
+  list.innerHTML = '';
+  if(activeTab === 'priority'){
+    HOTSPOTS.forEach((h, i) => renderHotspotCard(list, h, i));
+  } else if(activeTab === 'emerging'){
+    const em = HOTSPOTS.filter(h => h.emerging).sort((a, b) => b.recent_volume - a.recent_volume);
+    if(!em.length){
+      list.innerHTML = '<div class="empty">No emerging hotspots detected — no zone jumped into the recent top-20 from outside the historical top-20.</div>';
+      return;
+    }
+    em.forEach((h, i) => renderHotspotCard(list, h, i));
+  } else {
+    if(!OFFENDERS || !OFFENDERS.length){
+      list.innerHTML = '<div class="empty">No repeat offender data.</div>';
+      return;
+    }
+    const rows = OFFENDERS.slice(0, 30).map((o, i) =>
+      `<tr>
+        <td style="padding:6px 8px;color:var(--muted);font-family:var(--mono)">${i+1}</td>
+        <td style="padding:6px 8px;font-family:var(--mono);font-size:11px">${o.vehicle_number}</td>
+        <td class="num" style="padding:6px 8px">${o.total_violations}</td>
+        <td style="padding:6px 8px;font-size:10px;color:var(--muted)">${o.primary_area || ''}</td>
+      </tr>`
+    ).join('');
+    list.innerHTML = `<table class="offender-table">
+      <thead><tr>
+        <th>#</th><th>Vehicle</th><th style="text-align:right">Cases</th><th>Area</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+  }
+}
 
 function select(id){
-  document.querySelectorAll('.hs').forEach(e=>e.classList.toggle('active',e.dataset.id==id));
-  const h=HOTSPOTS.find(x=>x.hotspot_id==id);
-  const active=document.querySelector('.hs.active'); if(active) active.scrollIntoView({block:'nearest',behavior:'smooth'});
-  map.flyTo([h.lat,h.lon],15,{duration:.6}); markers[id].openPopup();
+  document.querySelectorAll('.hs').forEach(e => e.classList.toggle('active', e.dataset.id == id));
+  const h = HOTSPOTS.find(x => x.hotspot_id == id);
+  if(!h) return;
+  const active = document.querySelector('.hs.active');
+  if(active) active.scrollIntoView({block:'nearest', behavior:'smooth'});
+  map.flyTo([h.lat, h.lon], 15, {duration: .6});
+  markers[id].openPopup();
   renderDetail(h);
 }
 
 function renderDetail(h){
-  const grid=HEAT[h.hotspot_id]||[];
-  const flat=grid.flat(); const max=Math.max(1,...flat);
-  // build heat table
-  let thead='<tr><th></th>'; for(let hr=0;hr<24;hr++) thead+=`<th class="h">${hr%6===0?hr:''}</th>`; thead+='</tr>';
-  let body='';
-  for(let d=0;d<7;d++){
-    body+=`<tr><th class="h">${DOW[d]}</th>`;
-    for(let hr=0;hr<24;hr++){
-      const v=(grid[d]&&grid[d][hr])||0; const t=v/max;
-      const col= v===0?'var(--grid0)':`rgba(245,197,24,${0.12+0.88*t})`;
-      body+=`<td class="cell" style="background:${col}" title="${DOW[d]} ${hr}:00 — ${v} cases"></td>`;
+  const grid = HEAT[h.hotspot_id] || [];
+  const flat = grid.flat(); const mx = Math.max(1, ...flat);
+  let thead = '<tr><th></th>';
+  for(let hr = 0; hr < 24; hr++) thead += `<th class="h">${hr % 6 === 0 ? hr : ''}</th>`;
+  thead += '</tr>';
+  let body = '';
+  for(let d = 0; d < 7; d++){
+    body += `<tr><th class="h">${DOW[d]}</th>`;
+    for(let hr = 0; hr < 24; hr++){
+      const v = (grid[d] && grid[d][hr]) || 0; const t = v / mx;
+      const col = v === 0 ? 'var(--grid0)' : `rgba(245,197,24,${0.12 + 0.88 * t})`;
+      body += `<td class="cell" style="background:${col}" title="${DOW[d]} ${hr}:00 — ${v} cases"></td>`;
     }
-    body+='</tr>';
+    body += '</tr>';
   }
-  const sched=SCHEDULE.filter(s=>s.hotspot_id==h.hotspot_id).slice(0,5);
-  document.getElementById('detail').innerHTML=`
+
+  const fp  = h.final_priority != null ? h.final_priority : h.priority;
+  const cp  = h.corrected_priority != null ? h.corrected_priority.toFixed(1) : '—';
+  const sev = h.mean_severity != null ? h.mean_severity.toFixed(2) : '—';
+  const trendLabel = {rising:'▲ Rising', declining:'▼ Declining', stable:'— Stable'}[h.trend] || '—';
+  const trendCol   = {rising:'var(--crit)', declining:'var(--ok)', stable:'var(--muted)'}[h.trend] || 'var(--muted)';
+  const mc = Array.isArray(h.monthly_counts) ? h.monthly_counts : [];
+
+  const sched = SCHEDULE.filter(s => s.hotspot_id == h.hotspot_id).slice(0, 5);
+  document.getElementById('detail').innerHTML = `
     <div class="detail">
       <div class="area">${h.area}</div>
-      <div class="st">${h.police_station} · lat ${h.lat}, lon ${h.lon}</div>
+      <div class="st">${h.police_station} · ${h.lat}, ${h.lon}</div>
       <div class="metrics">
-        <div class="metric"><div class="v" style="color:${priColor(h.priority)}">${h.priority}</div><div class="k">Priority score</div></div>
+        <div class="metric"><div class="v" style="color:${priColor(fp)}">${fp}</div><div class="k">Final Priority</div></div>
+        <div class="metric"><div class="v">${cp}</div><div class="k">Bias-corrected</div></div>
         <div class="metric"><div class="v">${h.volume}</div><div class="k">Total cases</div></div>
-        <div class="metric"><div class="v">${h.severity.toFixed(2)}</div><div class="k">Mean severity</div></div>
-        <div class="metric"><div class="v">${h.n_devices}</div><div class="k">Patrol units seen</div></div>
+        <div class="metric"><div class="v">${sev}</div><div class="k">Mean severity</div></div>
+        <div class="metric"><div class="v">${h.n_devices}</div><div class="k">Patrol units</div></div>
+        <div class="metric"><div class="v" style="color:${trendCol}">${trendLabel}</div><div class="k">Trend</div></div>
+      </div>
+      <div class="gridwrap" style="margin-bottom:12px">
+        <div class="ghead">Monthly trend · Nov 2023 → Apr 2024</div>
+        ${sparkline(mc)}
+        ${repeatBar(h.repeat_score)}
       </div>
       <div class="gridwrap">
         <div class="ghead">When it happens · hour × weekday</div>
@@ -187,10 +338,13 @@ function renderDetail(h){
       </div>
       <div class="sched">
         <div class="ghead">Recommended deployment windows</div>
-        ${sched.length? sched.map(s=>`<div class="row"><span class="w">${s.weekday} ${s.hour_block}</span><span class="n">~${s.expected_violations} cases</span></div>`).join('') : '<div class="empty" style="padding:14px 0">No concentrated window — steady low-level activity.</div>'}
+        ${sched.length ? sched.map(s =>
+          `<div class="row"><span class="w">${s.weekday} ${s.hour_block}</span><span class="n">~${s.expected_violations} cases</span></div>`
+        ).join('') : '<div class="empty" style="padding:14px 0">No concentrated window — steady low-level activity.</div>'}
       </div>
     </div>`;
 }
 
+renderList();
 if(HOTSPOTS.length) select(HOTSPOTS[0].hotspot_id);
 </script>
