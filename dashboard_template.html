@@ -1,0 +1,196 @@
+<meta charset="utf-8">
+<title>ParkWatch — Bengaluru Parking-Enforcement Intelligence</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+  :root{
+    --bg:#0c1116; --panel:#141b24; --panel2:#1b2530; --line:#26323f;
+    --ink:#e8eef4; --muted:#7e8fa1; --hi:#f5c518; --hi2:#ff7a45;
+    --crit:#ff4d4f; --warn:#ffa940; --ok:#36cfc9; --grid0:#16202b;
+    --mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+    --sans:'Inter',system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
+    height:100vh;overflow:hidden;display:flex;flex-direction:column}
+  header{padding:14px 22px;border-bottom:1px solid var(--line);display:flex;
+    align-items:baseline;gap:18px;background:linear-gradient(180deg,#10171f,#0c1116)}
+  header h1{font-size:18px;margin:0;letter-spacing:.5px;font-weight:700}
+  header h1 b{color:var(--hi)}
+  header .tag{font-family:var(--mono);font-size:11px;color:var(--muted);
+    border:1px solid var(--line);padding:3px 8px;border-radius:4px}
+  header .spacer{flex:1}
+  header .stat{font-family:var(--mono);font-size:12px;color:var(--muted)}
+  header .stat b{color:var(--ink);font-size:15px}
+  main{flex:1;display:grid;grid-template-columns:340px 1fr 300px;min-height:0}
+  .rail{border-right:1px solid var(--line);overflow-y:auto;background:var(--panel)}
+  .rail h2,.right h2{font-size:11px;text-transform:uppercase;letter-spacing:1.5px;
+    color:var(--muted);margin:0;padding:14px 16px 8px;font-family:var(--mono);
+    position:sticky;top:0;background:var(--panel);z-index:2}
+  .hs{padding:11px 16px;border-bottom:1px solid var(--line);cursor:pointer;
+    display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;
+    transition:background .12s}
+  .hs:hover{background:var(--panel2)}
+  .hs.active{background:var(--panel2);box-shadow:inset 3px 0 0 var(--hi)}
+  .rank{font-family:var(--mono);font-size:20px;font-weight:700;color:var(--muted);
+    text-align:center}
+  .hs.active .rank{color:var(--hi)}
+  .hs .name{font-weight:600;font-size:14px;line-height:1.2}
+  .hs .sub{font-size:11px;color:var(--muted);margin-top:2px;font-family:var(--mono)}
+  .pri{text-align:right}
+  .pri .num{font-family:var(--mono);font-weight:700;font-size:17px}
+  .pri .lbl{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+  .bar{height:3px;background:var(--grid0);border-radius:2px;margin-top:5px;overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:2px}
+  #map{height:100%;background:#f2f2f0}
+  .right{border-left:1px solid var(--line);overflow-y:auto;background:var(--panel)}
+  .detail{padding:16px}
+  .detail .area{font-size:17px;font-weight:700;margin-bottom:2px}
+  .detail .st{font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:14px}
+  .metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:18px}
+  .metric{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:9px 11px}
+  .metric .v{font-family:var(--mono);font-size:19px;font-weight:700}
+  .metric .k{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-top:2px}
+  .gridwrap{margin-top:6px}
+  .ghead{font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);
+    font-family:var(--mono);margin-bottom:8px}
+  table.heat{border-collapse:collapse;width:100%;font-family:var(--mono)}
+  table.heat td,table.heat th{width:13px;height:13px;font-size:8px;color:var(--muted);
+    text-align:center;padding:0}
+  table.heat th.h{font-size:7px;color:#5a6b7d}
+  table.heat td.cell{border:1px solid var(--bg);border-radius:2px}
+  .legend{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:10px;color:var(--muted);font-family:var(--mono)}
+  .legend i{width:12px;height:12px;border-radius:2px;display:inline-block}
+  .sched{margin-top:18px}
+  .sched .row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line);
+    font-size:12px;font-family:var(--mono)}
+  .sched .row .w{color:var(--hi);font-weight:600}
+  .sched .row .n{color:var(--muted)}
+  .empty{padding:40px 20px;text-align:center;color:var(--muted);font-size:13px;line-height:1.6}
+  .note{padding:12px 16px;font-size:11px;color:var(--muted);line-height:1.5;border-top:1px solid var(--line);font-family:var(--mono)}
+  .leaflet-popup-content-wrapper{background:var(--panel2);color:var(--ink);border-radius:6px;border:1px solid var(--line)}
+  .leaflet-popup-tip{background:var(--panel2)}
+  .pop b{color:var(--hi)}
+</style>
+
+<header>
+  <h1>Park<b>Watch</b></h1>
+  <span class="tag">BENGALURU · PARKING-ENFORCEMENT INTELLIGENCE</span>
+  <div class="spacer"></div>
+  <span class="stat"><b id="s-hot">—</b> hotspots</span>
+  <span class="stat"><b id="s-vol">—</b> violations</span>
+  <span class="stat"><b id="s-top">—</b>% in top-10 zones</span>
+</header>
+<main>
+  <aside class="rail">
+    <h2>Enforcement Priority ▾</h2>
+    <div id="list"></div>
+    <div class="note">Ranked by priority score = volume × severity × temporal concentration.
+      Severity weights main-road & near-crossing parking highest — those choke flow most.</div>
+  </aside>
+  <div id="map"></div>
+  <aside class="right">
+    <h2>Zone Detail</h2>
+    <div id="detail"><div class="empty">Select a hotspot from the map or the priority list to see its
+      deployment profile and recommended enforcement windows.</div></div>
+  </aside>
+</main>
+
+<script>
+// ---- Data is injected at build time from the pipeline outputs ----
+const HOTSPOTS = __HOTSPOTS__;
+const SCHEDULE = __SCHEDULE__;
+const SUMMARY  = __SUMMARY__;
+const HEAT     = __HEAT__;   // {hotspot_id: [[dow][hour] counts]}
+
+const DOW=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+function priColor(p){ return p>=70?'var(--crit)':p>=45?'var(--warn)':'var(--ok)'; }
+
+// header stats
+document.getElementById('s-hot').textContent = SUMMARY.n_hotspots;
+document.getElementById('s-vol').textContent = (SUMMARY.after_sweep_dedup||0).toLocaleString();
+document.getElementById('s-top').textContent = SUMMARY.top10_share_of_violations;
+
+// map
+const map = L.map('map',{zoomControl:true}).setView([12.95,77.62],12);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
+  {attribution:'© OpenStreetMap © CARTO',subdomains:'abcd',maxZoom:19}).addTo(map);
+
+const markers={};
+HOTSPOTS.forEach((h,i)=>{
+  const r = 7 + Math.sqrt(h.volume)/6;
+  const m = L.circleMarker([h.lat,h.lon],{
+    radius:r, color:priColor(h.priority), weight:2.5,
+    fillColor:priColor(h.priority), fillOpacity:.55
+  }).addTo(map);
+  m.bindPopup(`<div class="pop"><b>#${i+1} ${h.area}</b><br>${h.police_station}<br>
+    Priority <b>${h.priority}</b> · ${h.volume} cases</div>`);
+  m.on('click',()=>select(h.hotspot_id));
+  markers[h.hotspot_id]=m;
+});
+
+// priority rail
+const list=document.getElementById('list');
+HOTSPOTS.forEach((h,i)=>{
+  const el=document.createElement('div');
+  el.className='hs'; el.dataset.id=h.hotspot_id;
+  el.innerHTML=`<div class="rank">${i+1}</div>
+    <div><div class="name">${h.area}</div>
+      <div class="sub">${h.police_station} · ${h.volume} cases</div>
+      <div class="bar"><i style="width:${h.priority}%;background:${priColor(h.priority)}"></i></div></div>
+    <div class="pri"><div class="num" style="color:${priColor(h.priority)}">${h.priority}</div>
+      <div class="lbl">priority</div></div>`;
+  el.onclick=()=>select(h.hotspot_id);
+  list.appendChild(el);
+});
+
+function select(id){
+  document.querySelectorAll('.hs').forEach(e=>e.classList.toggle('active',e.dataset.id==id));
+  const h=HOTSPOTS.find(x=>x.hotspot_id==id);
+  const active=document.querySelector('.hs.active'); if(active) active.scrollIntoView({block:'nearest',behavior:'smooth'});
+  map.flyTo([h.lat,h.lon],15,{duration:.6}); markers[id].openPopup();
+  renderDetail(h);
+}
+
+function renderDetail(h){
+  const grid=HEAT[h.hotspot_id]||[];
+  const flat=grid.flat(); const max=Math.max(1,...flat);
+  // build heat table
+  let thead='<tr><th></th>'; for(let hr=0;hr<24;hr++) thead+=`<th class="h">${hr%6===0?hr:''}</th>`; thead+='</tr>';
+  let body='';
+  for(let d=0;d<7;d++){
+    body+=`<tr><th class="h">${DOW[d]}</th>`;
+    for(let hr=0;hr<24;hr++){
+      const v=(grid[d]&&grid[d][hr])||0; const t=v/max;
+      const col= v===0?'var(--grid0)':`rgba(245,197,24,${0.12+0.88*t})`;
+      body+=`<td class="cell" style="background:${col}" title="${DOW[d]} ${hr}:00 — ${v} cases"></td>`;
+    }
+    body+='</tr>';
+  }
+  const sched=SCHEDULE.filter(s=>s.hotspot_id==h.hotspot_id).slice(0,5);
+  document.getElementById('detail').innerHTML=`
+    <div class="detail">
+      <div class="area">${h.area}</div>
+      <div class="st">${h.police_station} · lat ${h.lat}, lon ${h.lon}</div>
+      <div class="metrics">
+        <div class="metric"><div class="v" style="color:${priColor(h.priority)}">${h.priority}</div><div class="k">Priority score</div></div>
+        <div class="metric"><div class="v">${h.volume}</div><div class="k">Total cases</div></div>
+        <div class="metric"><div class="v">${h.severity.toFixed(2)}</div><div class="k">Mean severity</div></div>
+        <div class="metric"><div class="v">${h.n_devices}</div><div class="k">Patrol units seen</div></div>
+      </div>
+      <div class="gridwrap">
+        <div class="ghead">When it happens · hour × weekday</div>
+        <table class="heat">${thead}${body}</table>
+        <div class="legend">low <i style="background:var(--grid0)"></i>
+          <i style="background:rgba(245,197,24,.4)"></i>
+          <i style="background:rgba(245,197,24,1)"></i> high</div>
+      </div>
+      <div class="sched">
+        <div class="ghead">Recommended deployment windows</div>
+        ${sched.length? sched.map(s=>`<div class="row"><span class="w">${s.weekday} ${s.hour_block}</span><span class="n">~${s.expected_violations} cases</span></div>`).join('') : '<div class="empty" style="padding:14px 0">No concentrated window — steady low-level activity.</div>'}
+      </div>
+    </div>`;
+}
+
+if(HOTSPOTS.length) select(HOTSPOTS[0].hotspot_id);
+</script>
