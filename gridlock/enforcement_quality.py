@@ -1,5 +1,4 @@
 import pandas as pd
-import numpy as np
 
 _UNREVIEWED = {"created1", "processing"}
 
@@ -24,6 +23,8 @@ def enrich_enforcement_quality(
         return hot
 
     score_map: dict[int, dict] = {}
+    # cluster_hotspots() does df.copy() before adding cluster labels, so clustered
+    # retains all original columns including validation_status from load().
     for cid, g in clustered.groupby("cluster"):
         vs = g["validation_status"]
         n = max(len(vs), 1)
@@ -35,7 +36,7 @@ def enrich_enforcement_quality(
         # Ensure sum doesn't exceed 1.0 due to rounding
         total = approval + rejection + unreviewed
         if total > 1.0:
-            unreviewed = round(1.0 - approval - rejection, 3)
+            unreviewed = round(max(0.0, 1.0 - approval - rejection), 3)
         score_map[int(cid)] = {
             "approval_rate": approval,
             "rejection_rate": rejection,

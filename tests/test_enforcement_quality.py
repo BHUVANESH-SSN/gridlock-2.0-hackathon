@@ -67,3 +67,12 @@ def test_hotspot_with_no_cluster_data_gets_zero():
     assert row["approval_rate"] == 0.0
     assert row["rejection_rate"] == 0.0
     assert row["unreviewed_rate"] == 0.0
+
+
+def test_absent_validation_status_column_returns_zeros():
+    clustered = make_clustered({0: ["approved", "rejected"]})
+    clustered = clustered.drop(columns=["validation_status"])
+    hot = enrich_enforcement_quality(make_hot([0]), make_df(), clustered)
+    assert hot.iloc[0]["approval_rate"] == 0.0
+    assert hot.iloc[0]["rejection_rate"] == 0.0
+    assert hot.iloc[0]["unreviewed_rate"] == 0.0
