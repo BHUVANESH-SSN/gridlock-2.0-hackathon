@@ -20,6 +20,9 @@ import pandas as pd, numpy as np, json, ast, math, os
 import requests
 from sklearn.cluster import DBSCAN
 from scipy.spatial import cKDTree
+from patrol_bias import apply_patrol_bias, find_underpatrolled_zones
+from temporal_drift import enrich_temporal_drift
+from repeat_offenders import enrich_repeat_offenders, build_offender_leaderboard
 
 EARTH_R = 6371000.0  # metres
 
@@ -287,36 +290,76 @@ def run(path, out_prefix="out", min_samples=150, eps_m=60, use_osm=True):
         df = enrich_osm_severity(df)
     clustered = cluster_hotspots(df, eps_m=eps_m, min_samples=min_samples)
     hot = score_hotspots(clustered, df)
-    sched = build_schedule(clustered)
+
+    # --- enrichments ---
+    hot = apply_patrol_bias(hot)
+    hot = enrich_temporal_drift(hot, clustered)
+    offenders = build_offender_leaderboard(df, clustered)
+    area_map = hot.set_index("hotspot_id")["area"].to_dict()
+    offenders["primary_area"] = offenders["primary_hotspot_id"].map(area_map).fillna("Unknown")
+    hot = enrich_repeat_offenders(hot, df, clustered)
 
     hot.to_csv(f"{out_prefix}_hotspots.csv", index=False)
+    offenders.to_csv(f"{out_prefix}_repeat_offenders.csv", index=False)
+
+    # under-patrolled zones
+    under = find_underpatrolled_zones(df)
+    under.to_csv(f"{out_prefix}_underpatrolled.csv", index=False)
+
+    # enforcement schedule
+    sched = build_schedule(clustered)
     sched.to_csv(f"{out_prefix}_enforcement_schedule.csv", index=False)
 
-    # geojson for the map
+    # GeoJSON — hotspots
     feats = [{
         "type": "Feature",
         "geometry": {"type": "Point", "coordinates": [r.lon, r.lat]},
-        "properties": {"hotspot_id": int(r.hotspot_id), "priority": float(r.priority),
-                       "volume": int(r.volume), "severity": float(r.mean_severity),
-                       "area": r.area, "station": r.police_station,
-                       "top_hours": r.top_hours, "n_devices": int(r.n_devices)}
+        "properties": {
+            "hotspot_id": int(r.hotspot_id), "priority": float(r.priority),
+            "final_priority": float(r.final_priority),
+            "corrected_priority": float(r.corrected_priority),
+            "volume": int(r.volume), "severity": float(r.mean_severity),
+            "area": r.area, "station": r.police_station,
+            "top_hours": r.top_hours, "n_devices": int(r.n_devices),
+            "trend": r.trend, "repeat_score": float(r.repeat_score),
+        }
     } for r in hot.itertuples()]
     with open(f"{out_prefix}_hotspots.geojson", "w") as f:
         json.dump({"type": "FeatureCollection", "features": feats}, f)
 
+    # GeoJSON — under-patrolled zones (top 100 only to keep file small)
+    u_feats = [{
+        "type": "Feature",
+        "geometry": {"type": "Point", "coordinates": [r.lon, r.lat]},
+        "properties": {
+            "violation_count": int(r.violation_count),
+            "unique_devices": int(r.unique_devices),
+            "underpatrol_score": float(r.underpatrol_score),
+        }
+    } for r in under.head(100).itertuples()]
+    with open(f"{out_prefix}_underpatrolled.geojson", "w") as f:
+        json.dump({"type": "FeatureCollection", "features": u_feats}, f)
+
+    n_rising = int((hot["trend"] == "rising").sum())
+    n_declining = int((hot["trend"] == "declining").sum())
     summary = {
         "raw_records": raw_n,
         "after_sweep_dedup": dedup_n,
         "sweep_compression_pct": round(100 * (1 - dedup_n / raw_n), 1),
         "n_hotspots": int(len(hot)),
         "top10_share_of_violations": round(
-            100 * clustered[clustered.cluster.isin(hot.head(10).hotspot_id)].shape[0] / max(len(clustered), 1), 1),
+            100 * clustered[clustered.cluster.isin(hot.head(10).hotspot_id)].shape[0]
+            / max(len(clustered), 1), 1),
         "date_range": [str(df.dt_ist.min().date()), str(df.dt_ist.max().date())],
         "severity_source": "osm+violation_type (blended)" if use_osm else "violation_type_only",
+        "n_emerging": int(hot["emerging"].sum()),
+        "n_rising": n_rising,
+        "n_declining": n_declining,
+        "top_repeat_offender_violations": int(offenders["total_violations"].max()) if len(offenders) else 0,
     }
     with open(f"{out_prefix}_summary.json", "w") as f:
         json.dump(summary, f, indent=2)
-    return hot, sched, summary
+    return hot, sched, summary, offenders, under
 
 
 if __name__ == "__main__":
@@ -331,12 +374,18 @@ if __name__ == "__main__":
                     help="skip OSM road-type enrichment (uses violation-type severity only)")
     args = ap.parse_args()
 
-    hot, sched, summary = run(args.csv, out_prefix=args.out,
-                              min_samples=args.min_samples, eps_m=args.eps,
-                              use_osm=not args.no_osm)
+    hot, sched, summary, offenders, under = run(
+        args.csv, out_prefix=args.out,
+        min_samples=args.min_samples, eps_m=args.eps,
+        use_osm=not args.no_osm)
     print(f"=== SUMMARY (min_samples={args.min_samples}, eps={args.eps}m) ===")
     print(json.dumps(summary, indent=2))
-    print("\n=== TOP 10 ENFORCEMENT HOTSPOTS ===")
-    print(hot.head(10)[["hotspot_id","area","police_station","volume","mean_severity","priority","top_hours"]].to_string(index=False))
+    print("\n=== TOP 10 ENFORCEMENT HOTSPOTS (final_priority) ===")
+    print(hot.head(10)[["hotspot_id","area","police_station","volume",
+                          "mean_severity","final_priority","trend","repeat_score"]].to_string(index=False))
     print("\n=== SAMPLE SCHEDULE ===")
     print(sched.head(12).to_string(index=False))
+    print("\n=== TOP 10 REPEAT OFFENDERS ===")
+    print(offenders.head(10)[["vehicle_number","total_violations","primary_area"]].to_string(index=False))
+    print(f"\n=== UNDER-PATROLLED ZONES (top 5) ===")
+    print(under.head(5).to_string(index=False))
