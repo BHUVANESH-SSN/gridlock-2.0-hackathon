@@ -1,0 +1,22 @@
+# Data
+problem1.csv
+*.csv
+*.geojson
+*.json
+!requirements.txt
+
+# Generated dashboard
+parkwatch_dashboard.html
+
+# OSM cache
+osm_roads_cache.json
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+.venv/
+venv/

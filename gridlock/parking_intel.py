@@ -20,9 +20,9 @@ import pandas as pd, numpy as np, json, ast, math, os
 import requests
 from sklearn.cluster import DBSCAN
 from scipy.spatial import cKDTree
-from patrol_bias import apply_patrol_bias, find_underpatrolled_zones
-from temporal_drift import enrich_temporal_drift
-from repeat_offenders import enrich_repeat_offenders, build_offender_leaderboard
+from .patrol_bias import apply_patrol_bias, find_underpatrolled_zones
+from .temporal_drift import enrich_temporal_drift
+from .repeat_offenders import enrich_repeat_offenders, build_offender_leaderboard
 
 EARTH_R = 6371000.0  # metres
 
@@ -39,7 +39,7 @@ SEVERITY = {
 DEFAULT_SEV = 0.5
 
 OVERPASS_URL = "https://overpass-api.de/api/interpreter"
-OSM_ROADS_CACHE = "osm_roads_cache.json"
+OSM_ROADS_CACHE = str(__import__("pathlib").Path(__file__).parent.parent / "osm_roads_cache.json")
 
 # OSM highway tag → congestion-impact weight.
 # Higher = blocks more moving lanes when illegally parked against.

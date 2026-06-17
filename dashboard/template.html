@@ -186,13 +186,53 @@ const map = L.map('map', {zoomControl: true}).setView([12.95, 77.62], 12);
 L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
   {attribution:'© OpenStreetMap © CARTO', subdomains:'abcd', maxZoom:19}).addTo(map);
 
+// Convex hull (gift-wrapping / Jarvis march) over all hotspot coords
+function convexHull(pts) {
+  if (pts.length < 3) return pts;
+  const cross = (O, A, B) =>
+    (A[1]-O[1])*(B[0]-O[0]) - (A[0]-O[0])*(B[1]-O[1]);
+  // leftmost point by lon
+  let start = 0;
+  for (let i = 1; i < pts.length; i++)
+    if (pts[i][1] < pts[start][1]) start = i;
+  const hull = []; let cur = start;
+  do {
+    hull.push(pts[cur]);
+    let nxt = (cur + 1) % pts.length;
+    for (let i = 0; i < pts.length; i++)
+      if (cross(pts[cur], pts[nxt], pts[i]) < 0) nxt = i;
+    cur = nxt;
+  } while (cur !== start);
+  return hull;
+}
+const hullPts = convexHull(HOTSPOTS.map(h => [h.lat, h.lon]));
+L.polygon(hullPts, {
+  color: '#1a1a2e', weight: 2.5, opacity: 0.9,
+  fillColor: '#1a1a2e', fillOpacity: 0.04,
+  dashArray: '8 6'
+}).addTo(map);
+
 const markers = {};
+const boundaries = {};
 HOTSPOTS.forEach((h, i) => {
   const fp = h.final_priority != null ? h.final_priority : h.priority;
-  const r = 7 + Math.sqrt(h.volume) / 6;
+
+  // Area boundary — real-world circle in metres, dark border
+  const areaR = 80 + Math.sqrt(h.volume) * 4;
+  const b = L.circle([h.lat, h.lon], {
+    radius: areaR,
+    color: '#111827', weight: 2, opacity: 0.85,
+    fillColor: priColor(fp), fillOpacity: 0.12,
+    dashArray: null
+  }).addTo(map);
+  b.on('click', () => select(h.hotspot_id));
+  boundaries[h.hotspot_id] = b;
+
+  // Centre dot — fixed-pixel marker on top
+  const r = 6 + Math.sqrt(h.volume) / 7;
   const m = L.circleMarker([h.lat, h.lon], {
-    radius: r, color: priColor(fp), weight: 2.5,
-    fillColor: priColor(fp), fillOpacity: .55
+    radius: r, color: '#111827', weight: 2,
+    fillColor: priColor(fp), fillOpacity: .85
   }).addTo(map);
   m.bindPopup(`<div class="pop"><b>#${i+1} ${h.area}</b><br>${h.police_station}<br>
     Final priority <b>${fp}</b> · ${h.volume} cases · ${trendBadge(h.trend)} ${h.trend||''}</div>`);
@@ -285,6 +325,14 @@ function select(id){
   if(!h) return;
   const active = document.querySelector('.hs.active');
   if(active) active.scrollIntoView({block:'nearest', behavior:'smooth'});
+  // Reset all boundaries, highlight selected
+  Object.entries(boundaries).forEach(([bid, b]) => {
+    b.setStyle({color: '#111827', weight: 2, opacity: 0.85, fillOpacity: 0.12});
+  });
+  if(boundaries[id]){
+    boundaries[id].setStyle({color: '#f5c518', weight: 3, opacity: 1, fillOpacity: 0.22});
+    boundaries[id].bringToFront();
+  }
   map.flyTo([h.lat, h.lon], 15, {duration: .6});
   markers[id].openPopup();
   renderDetail(h);

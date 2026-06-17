@@ -1,7 +1,7 @@
 import pandas as pd
 import numpy as np
 import pytest
-from temporal_drift import enrich_temporal_drift, TREND_RISE, TREND_DECLINE
+from gridlock.temporal_drift import enrich_temporal_drift, TREND_RISE, TREND_DECLINE
 
 
 def make_hotspots(n=3):

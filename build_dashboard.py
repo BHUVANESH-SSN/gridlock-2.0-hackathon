@@ -2,7 +2,7 @@
 import json
 import argparse
 from pathlib import Path
-from parking_intel import run
+from gridlock import run
 
 ap = argparse.ArgumentParser()
 ap.add_argument("csv", nargs="?", default="violations_sample.csv")
@@ -31,7 +31,7 @@ under_recs = under.head(100).to_dict(orient="records")
 offender_recs = offenders.to_dict(orient="records")
 
 here = Path(__file__).parent
-tpl = (here / "dashboard_template.html").read_text()
+tpl = (here / "dashboard" / "template.html").read_text()
 tpl = tpl.replace("__HOTSPOTS__",       json.dumps(hot_recs))
 tpl = tpl.replace("__SCHEDULE__",       json.dumps(sched_recs))
 tpl = tpl.replace("__SUMMARY__",        json.dumps(summary))

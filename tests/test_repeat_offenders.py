@@ -2,7 +2,7 @@ import pandas as pd
 import numpy as np
 import json
 import pytest
-from repeat_offenders import enrich_repeat_offenders, build_offender_leaderboard
+from gridlock.repeat_offenders import enrich_repeat_offenders, build_offender_leaderboard
 
 
 def make_df_and_clustered():

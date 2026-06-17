@@ -1,7 +1,7 @@
 import pandas as pd
 import numpy as np
 import pytest
-from patrol_bias import apply_patrol_bias, find_underpatrolled_zones, PATROL_THRESHOLD
+from gridlock.patrol_bias import apply_patrol_bias, find_underpatrolled_zones, PATROL_THRESHOLD
 
 
 def make_hotspots():
