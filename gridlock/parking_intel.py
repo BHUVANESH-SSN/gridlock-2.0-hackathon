@@ -23,6 +23,7 @@ from scipy.spatial import cKDTree
 from .patrol_bias import apply_patrol_bias, find_underpatrolled_zones
 from .temporal_drift import enrich_temporal_drift
 from .repeat_offenders import enrich_repeat_offenders, build_offender_leaderboard
+from .enforcement_quality import enrich_enforcement_quality
 
 EARTH_R = 6371000.0  # metres
 
@@ -298,6 +299,7 @@ def run(path, out_prefix="out", min_samples=150, eps_m=60, use_osm=True):
     area_map = hot.set_index("hotspot_id")["area"].to_dict()
     offenders["primary_area"] = offenders["primary_hotspot_id"].map(area_map).fillna("Unknown")
     hot = enrich_repeat_offenders(hot, df, clustered)
+    hot = enrich_enforcement_quality(hot, df, clustered)
 
     hot.to_csv(f"{out_prefix}_hotspots.csv", index=False)
     offenders.to_csv(f"{out_prefix}_repeat_offenders.csv", index=False)
