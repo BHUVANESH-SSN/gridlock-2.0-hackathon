@@ -384,6 +384,7 @@ function renderDetail(h){
         <div class="metric"><div class="v">${sev}</div><div class="k">Mean severity</div></div>
         <div class="metric"><div class="v">${h.n_devices}</div><div class="k">Patrol units</div></div>
         <div class="metric"><div class="v" style="color:${trendCol}">${trendLabel}</div><div class="k">Trend</div></div>
+        <div class="metric"><div class="v">${Math.round((h.approval_rate||0)*100)}%</div><div class="k">Approved</div></div>
       </div>
       <div class="gridwrap" style="margin-bottom:12px">
         <div class="ghead">Monthly trend · Nov 2023 → Apr 2024</div>
