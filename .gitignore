@@ -5,8 +5,6 @@ problem1.csv
 *.json
 !requirements.txt
 
-# Generated dashboard
-parkwatch_dashboard.html
 
 # OSM cache
 osm_roads_cache.json
