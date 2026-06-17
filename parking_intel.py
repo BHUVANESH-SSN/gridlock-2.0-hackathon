@@ -197,7 +197,7 @@ def enrich_osm_severity(df, cache_file=OSM_ROADS_CACHE):
     return df
 
 
-def cluster_hotspots(df, eps_m=60, min_samples=15):
+def cluster_hotspots(df, eps_m=60, min_samples=150):
     """Spatial DBSCAN on haversine distance. eps in metres."""
     coords = np.radians(df[["latitude", "longitude"]].values)
     db = DBSCAN(eps=eps_m / EARTH_R, min_samples=min_samples,
@@ -207,7 +207,7 @@ def cluster_hotspots(df, eps_m=60, min_samples=15):
     return df[df.cluster != -1].copy()      # drop noise
 
 
-def score_hotspots(clustered, full_df):
+def score_hotspots(clustered):
     """Build ranked hotspot table with a defensible PRIORITY SCORE.
     priority = norm(volume) * 0.45 + mean_severity * 0.40 + norm(temporal_concentration) * 0.15
     Temporal concentration = how peaky a hotspot is (worth scheduled enforcement)."""
@@ -269,8 +269,8 @@ def build_schedule(clustered, top_n=20):
     for cid in top:
         g = clustered[clustered.cluster == cid]
         grid = g.groupby(["dow", "hour"]).size().reset_index(name="n").sort_values("n", ascending=False)
-        cum = grid.n.cumsum() / grid.n.sum()
-        windows = grid[cum <= 0.6].head(4)   # smallest set covering ~60% of activity
+        prior_cum = grid.n.cumsum().shift(1, fill_value=0) / grid.n.sum()
+        windows = grid[prior_cum < 0.6].head(4)   # smallest set covering ~60% of activity
         for _, w in windows.iterrows():
             rows.append({
                 "hotspot_id": int(cid),
@@ -289,7 +289,7 @@ def run(path, out_prefix="out", min_samples=150, eps_m=60, use_osm=True):
     if use_osm:
         df = enrich_osm_severity(df)
     clustered = cluster_hotspots(df, eps_m=eps_m, min_samples=min_samples)
-    hot = score_hotspots(clustered, df)
+    hot = score_hotspots(clustered)
 
     # --- enrichments ---
     hot = apply_patrol_bias(hot)

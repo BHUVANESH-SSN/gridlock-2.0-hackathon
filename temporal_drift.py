@@ -14,7 +14,7 @@ def enrich_temporal_drift(hot: pd.DataFrame, clustered: pd.DataFrame) -> pd.Data
     """
     hot = hot.copy()
     c = clustered.copy()
-    c["ym"] = c["dt_ist"].dt.to_period("M")
+    c["ym"] = c["dt_ist"].dt.tz_localize(None).dt.to_period("M")
 
     monthly = c.groupby(["cluster", "ym"]).size().reset_index(name="n")
     all_months = sorted(monthly["ym"].unique())
