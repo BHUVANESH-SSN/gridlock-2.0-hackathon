@@ -11,6 +11,14 @@ parkwatch_dashboard.html
 # OSM cache
 osm_roads_cache.json
 
+# Test pipeline outputs
+test_out_*
+
+# Internal tooling
+CLAUDE.md
+.claude/
+docs/superpowers/
+
 # Python
 __pycache__/
 *.py[cod]

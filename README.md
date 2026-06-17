@@ -1,55 +1,77 @@
-# GRIDLOCK 2.0 — Parking-Induced Congestion Intelligence
+# GRIDLOCK 2.0 — AI-Driven Parking Enforcement Intelligence
 
-> AI-driven hotspot detection and enforcement scheduling for Bengaluru Traffic Police
-
----
-
-## Problem Statement
-
-On-street illegal parking near commercial areas, metro stations, and event venues chokes
-carriageways and intersections across Bengaluru. Today, enforcement is entirely patrol-based
-and reactive — officers have no visibility into *where* violations cluster, *when* they peak,
-or *how much* each location actually impacts traffic flow.
-
-**Core question:** How can AI detect illegal-parking hotspots and quantify their congestion
-impact to enable targeted, data-driven enforcement?
+> Detecting illegal parking hotspots and quantifying their congestion impact to enable targeted enforcement across Bengaluru.
 
 ---
 
-## What This System Does
+## Problem
+
+On-street illegal parking and spillover parking near commercial areas, metro stations, and events choke carriageways and intersections. Enforcement today is **patrol-based and reactive** — officers have no heatmap of where violations cluster, no insight into when they peak, and no way to prioritise zones by actual congestion impact.
+
+**How can AI detect illegal parking hotspots and quantify their impact on traffic flow to enable targeted enforcement?**
+
+---
+
+## Solution
+
+GRIDLOCK 2.0 is an end-to-end parking intelligence pipeline that transforms raw BTP violation data into an actionable operations dashboard in a single command.
 
 ```
 298 277 BTP violation records
         │
         ▼
-  Load + sanitise (Bengaluru bbox, IST timestamps)
+  Load + sanitise
+  (Bengaluru bbox · IST timestamps · severity tagging)
         │
         ▼
-  Sweep deduplication  ─── removes 44 % of records that are
-  (vectorised, O(n))        single-officer batch sweeps
+  Sweep deduplication — removes 44% of records that are
+  single-officer batch sweeps inflating hotspot counts
         │
         ▼
-  Spatial DBSCAN clustering (eps = 60 m, min_samples = 150)
+  Spatial DBSCAN clustering (eps=60 m · min_samples=150)
+  → 113 enforcement hotspots
         │
-        ▼
-  Priority scoring per hotspot
-  (volume × severity × temporal concentration)
+        ├── Patrol bias correction
+        │   Deflates scores where n_devices/volume is high;
+        │   surfaces under-patrolled candidate zones
         │
-        ▼
-  Enforcement schedule  ─── hour × weekday windows covering
-  (top 20 hotspots)         ~60 % of each hotspot's activity
+        ├── Temporal drift analysis
+        │   Month-over-month trend tags (rising/stable/declining)
+        │   Sparkline per hotspot · flags 3 emerging zones
         │
-        ▼
-  ParkWatch Dashboard  ─── single self-contained HTML file
-  (Leaflet map + hotspot rail + heat grid)
+        ├── Repeat offender intelligence
+        │   Vehicles with 3+ violations boosted in priority
+        │   Top-30 offender leaderboard per hotspot
+        │
+        ├── Enforcement quality metrics
+        │   Per-hotspot approval / rejection / unreviewed rates
+        │   from validation_status — flags poor-documentation zones
+        │
+        └── Optimised deployment windows
+            Day × hour slots covering ~60% of each hotspot's activity
+                    │
+                    ▼
+          ParkWatch Dashboard
+          (self-contained HTML · Leaflet map · no server needed)
 ```
 
-### Key outputs
-| Output | Description |
-|--------|-------------|
-| **113 ranked hotspots** | Each with lat/lon, police station, area name, priority score 0–100 |
-| **Enforcement schedule** | Best deployment windows (day + hour) per top-20 hotspot |
-| **ParkWatch dashboard** | Interactive map, sortable hotspot list, temporal heat-grid for selected hotspot |
+---
+
+## Dashboard
+
+The ParkWatch dashboard is a single offline HTML file. Open it in any browser — no install, no server.
+
+**Features:**
+- Interactive Leaflet map with per-hotspot boundary circles, convex hull overlay, gold selection highlight
+- Three-tab left rail: Priority · Emerging · Repeat Offenders
+- Right detail panel per hotspot:
+  - Priority score, bias-corrected score, volume, severity, patrol units, trend tag
+  - Monthly trend sparkline (Nov 2023 → Apr 2024)
+  - Repeat offender concentration bar
+  - 3-segment enforcement quality bar (approved / rejected / unreviewed)
+  - Hour × weekday heat grid of when violations peak
+  - Recommended deployment windows (top 4 time slots)
+- "Show Under-Patrolled" toggle highlights zones with high violation density but low patrol coverage
 
 ---
 
@@ -57,37 +79,47 @@ impact to enable targeted, data-driven enforcement?
 
 ```bash
 # 1. Install dependencies
-pip install pandas numpy scikit-learn
+pip install -r requirements.txt
 
-# 2. Run full pipeline + build dashboard
+# 2. Place problem1.csv in the project root
+
+# 3. Build the dashboard
 python build_dashboard.py problem1.csv --min-samples 150 --eps 60
 
-# 3. Open in browser
-open parkwatch_dashboard.html          # macOS
-xdg-open parkwatch_dashboard.html     # Linux
+# 4. Open in browser
+xdg-open parkwatch_dashboard.html   # Linux
+open parkwatch_dashboard.html       # macOS
 ```
 
-**Pipeline only** (no dashboard):
+**Pipeline only** (writes CSVs and GeoJSON, no dashboard):
 ```bash
-python parking_intel.py problem1.csv --min-samples 150 --eps 60
-# writes: out_hotspots.csv, out_enforcement_schedule.csv,
-#         out_hotspots.geojson, out_summary.json
+python -m gridlock.parking_intel problem1.csv
 ```
 
-### Tuning parameters
+**Run tests:**
+```bash
+python -m pytest tests/ -v
+```
+
+### CLI flags
 | Flag | Default | Effect |
 |------|---------|--------|
-| `--min-samples` | 150 | Raise to get fewer, stronger hotspots; lower for more granular clusters |
-| `--eps` | 60 m | Cluster radius — 60 m ≈ one city block |
+| `--min-samples` | 150 | Minimum violations to form a hotspot |
+| `--eps` | 60 | DBSCAN cluster radius in metres (≈ one city block) |
+| `--no-osm` | off | Skip OpenStreetMap road-type enrichment (faster, offline) |
 
 ---
 
-## Dataset
+## Key Results
 
-- **Source:** Bengaluru Traffic Police (BTP) violation records
-- **Records:** 298 277 rows (after bbox filter; Nov 2023 – Apr 2024)
-- **Key fields:** `latitude`, `longitude`, `violation_type` (JSON array),
-  `created_datetime` (UTC), `police_station`, `device_id`, `vehicle_number`
+| Metric | Value |
+|--------|-------|
+| Raw violation records | 298 277 |
+| After sweep deduplication | ~166 000 (44% removed) |
+| Hotspots identified | 113 |
+| Top-10 hotspots share | 48.6% of clustered violations |
+| Emerging hotspots flagged | 3 |
+| Repeat offenders tracked | 30 (top leaderboard) |
 
 ---
 
@@ -99,62 +131,15 @@ priority = 0.45 × norm(log volume)
          + 0.15 × norm(temporal concentration)
 ```
 
-Severity weights reflect physical lane-blockage impact:
-
-| Violation type | Weight |
-|----------------|--------|
+| Violation type | Severity weight |
+|----------------|-----------------|
 | Parking in a main road | 1.0 |
 | Parking near road crossing / junction | 0.9 |
 | Wrong parking | 0.6 |
 | No parking | 0.5 |
 | Footpath parking | 0.4 |
 
----
-
-## Current State
-
-### What works
-- Full end-to-end pipeline from raw CSV to ranked hotspots in a single command
-- Vectorised sweep deduplication (scales to millions of rows without O(n²) haversine)
-- 113 hotspots identified; top 10 account for **47.6 %** of clustered violations
-- Self-contained dashboard — no server needed, works offline
-- Patrol-bias transparency: `n_devices` column flags hotspots driven by patrol concentration
-
-### Honest limitations
-1. **Caught-violation bias** — hotspots map where patrols *already go*, not necessarily the worst-offending streets that have never been patrolled.
-2. **No real congestion signal** — "impact" is a proxy (severity × density). No ground-truth traffic-delay data is in the dataset.
-3. **Static batch analysis** — pipeline re-runs from scratch; no incremental updates or real-time feed.
-
----
-
-## Improvements Needed
-
-### High priority (directly addresses the problem statement)
-
-| # | Improvement | Why |
-|---|-------------|-----|
-| 1 | **Integrate traffic speed / volume data** (e.g. Google Maps API, HERE, or city ATCS feeds) | Replace severity proxy with measured congestion delta — turns a heuristic into a ground-truth metric |
-| 2 | **Patrol-bias correction** | Weight hotspot scores down when `n_devices` is high relative to `volume`; surface "under-patrolled" candidate zones via anomaly detection on violation density vs. patrol density |
-| 3 | **Temporal drift tracking** | Month-over-month hotspot comparison to detect emerging zones and dissolved ones; currently all data is treated as a flat snapshot |
-| 4 | **Repeat-offender analysis** | `vehicle_number` column is present; link repeat violators to hotspot intensity and feed into deterrence scoring |
-
-### Medium priority (operational value)
-
-| # | Improvement | Why |
-|---|-------------|-----|
-| 5 | **Closed-violation outcome analysis** | `closed_datetime` is mostly NULL — when populated, time-to-resolution per station/hotspot reveals enforcement efficacy |
-| 6 | **Junction-type enrichment** | `junction_name` field is populated but unused; crossing vs. mid-block vs. signal junction affects severity differently |
-| 7 | **SCITA integration audit** | `data_sent_to_scita` flag exists; analyse whether SCITA-forwarded violations correlate with faster resolution or lower recurrence |
-| 8 | **Center-code / zone analysis** | `center_code` groups precincts — aggregate hotspot density by zone to support strategic resource allocation |
-
-### Lower priority (engineering / productionisation)
-
-| # | Improvement | Why |
-|---|-------------|-----|
-| 9 | **Incremental pipeline** | Currently full re-scan of 105 MB CSV on each run; partition by month, cache cluster labels, only reprocess new data |
-| 10 | **Confidence intervals on priority scores** | Bootstrap or Poisson CI on `volume` to distinguish statistically significant hotspots from marginal ones |
-| 11 | **GeoJSON + WMS export for GIS tools** | `out_hotspots.geojson` already exists; add styling properties and a WMS-compatible tile endpoint for integration with city GIS platforms |
-| 12 | **`requirements.txt` and packaging** | No dependency file exists yet; add versioned requirements and a `pyproject.toml` |
+Patrol bias correction applies a penalty of up to −40% where `n_devices/volume` is high, producing a `corrected_priority` alongside the raw score.
 
 ---
 
@@ -162,21 +147,49 @@ Severity weights reflect physical lane-blockage impact:
 
 ```
 GRIDLOCK_2.0/
-├── parking_intel.py          # Core pipeline module
-├── build_dashboard.py        # Pipeline runner + dashboard builder
-├── dashboard_template.html   # HTML/JS/CSS dashboard shell
-├── problem1.csv              # Raw violations dataset (~105 MB)
-├── out_hotspots.csv          # Pipeline output: ranked hotspots
-├── out_enforcement_schedule.csv  # Pipeline output: deployment windows
-├── out_hotspots.geojson      # Pipeline output: map overlay
-├── out_summary.json          # Pipeline output: headline stats
-└── parkwatch_dashboard.html  # Final built dashboard (open in browser)
+├── build_dashboard.py          # Entry point — runs pipeline + builds HTML
+├── requirements.txt
+├── gridlock/                   # Core pipeline package
+│   ├── __init__.py
+│   ├── parking_intel.py        # Load · dedup · cluster · score · run()
+│   ├── patrol_bias.py          # Patrol-concentration penalty + under-patrolled zones
+│   ├── temporal_drift.py       # Month-over-month trend + emerging flag
+│   ├── repeat_offenders.py     # Repeat-vehicle scoring + leaderboard
+│   └── enforcement_quality.py  # Approval/rejection/unreviewed rates per hotspot
+├── dashboard/
+│   └── template.html           # Leaflet map + hotspot rail + detail panel
+└── tests/
+    ├── test_patrol_bias.py
+    ├── test_temporal_drift.py
+    ├── test_repeat_offenders.py
+    └── test_enforcement_quality.py
 ```
+
+**Outputs written after a run:**
+| File | Contents |
+|------|----------|
+| `out_hotspots.csv` | 113 ranked hotspots with all enrichment columns |
+| `out_enforcement_schedule.csv` | Deployment windows per top-20 hotspot |
+| `out_hotspots.geojson` | Map overlay |
+| `out_underpatrolled.csv` | Under-patrolled zone candidates |
+| `out_repeat_offenders.csv` | Top-30 repeat offender leaderboard |
+| `out_summary.json` | Headline stats for dashboard header |
+| `parkwatch_dashboard.html` | Final self-contained dashboard |
 
 ---
 
-## Competition Context
+## Known Limitations
 
-Built for **Smart India Hackathon / GRIDLOCK challenge** — Problem: *Poor Visibility on
-Parking-Induced Congestion*. The system directly addresses the stated need for an AI heatmap
-of parking violations vs. congestion impact to prioritise enforcement zones.
+1. **Caught-violation bias** — hotspots reflect where patrols already went, not necessarily the worst unpatrolled streets. `n_devices` is surfaced as a transparency signal.
+2. **No congestion ground-truth** — "congestion impact" is a severity × density proxy, not measured traffic delay. Integration with ATCS or commercial speed-data APIs would make this a real metric.
+3. **Static batch analysis** — pipeline re-runs from scratch on each invocation; no incremental updates or real-time feed.
+
+---
+
+## Dataset
+
+- **Source:** Bengaluru Traffic Police (BTP) illegal parking violation records
+- **Period:** November 2023 – April 2024
+- **Records:** 298 277 rows
+- **Key fields:** `latitude`, `longitude`, `violation_type` (JSON array), `created_datetime` (UTC), `vehicle_number`, `device_id`, `police_station`, `validation_status`
+- **Spatial filter:** Bengaluru bounding box (lat 12.7–13.2, lon 77.3–77.9)
