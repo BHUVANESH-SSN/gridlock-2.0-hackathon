@@ -174,6 +174,16 @@ function repeatBar(score){
     <div class="repeat-bar-wrap"><div class="repeat-bar-fill" style="width:${pct}%;background:${col}"></div></div>
   </div>`;
 }
+function qualityBar(rejRate, appRate){
+  const rejPct = Math.round((rejRate || 0) * 100);
+  const appPct = Math.round((appRate || 0) * 100);
+  const col = rejPct > 35 ? 'var(--crit)' : rejPct > 20 ? 'var(--warn)' : 'var(--ok)';
+  return `<div style="margin-top:10px">
+    <div class="ghead" style="display:inline">Rejection rate: </div>
+    <span style="font-family:var(--mono);font-size:12px;color:${col}">${rejPct}% rejected · ${appPct}% approved</span>
+    <div class="repeat-bar-wrap"><div class="repeat-bar-fill" style="width:${rejPct}%;background:${col}"></div></div>
+  </div>`;
+}
 
 // header stats
 document.getElementById('s-hot').textContent = SUMMARY.n_hotspots;
@@ -379,6 +389,7 @@ function renderDetail(h){
         <div class="ghead">Monthly trend · Nov 2023 → Apr 2024</div>
         ${sparkline(mc)}
         ${repeatBar(h.repeat_score)}
+        ${qualityBar(h.rejection_rate, h.approval_rate)}
       </div>
       <div class="gridwrap">
         <div class="ghead">When it happens · hour × weekday</div>
