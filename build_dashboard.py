@@ -11,22 +11,11 @@ ap.add_argument("--eps", type=int, default=60)
 ap.add_argument("--no-osm", action="store_true")
 args = ap.parse_args()
 
-hot, sched, summary, offenders, under = run(
+hot, sched, summary, offenders, under, clustered = run(
     args.csv, out_prefix="out",
     min_samples=args.min_samples, eps_m=args.eps,
     use_osm=not args.no_osm
 )
-
-# Re-run cluster_hotspots to get clustered (needed for heat grid)
-import pandas as pd
-from parking_intel import load, dedup_sweeps, enrich_osm_severity, cluster_hotspots
-
-df = load(args.csv)
-df = dedup_sweeps(df)
-if not args.no_osm:
-    from parking_intel import enrich_osm_severity
-    df = enrich_osm_severity(df)
-clustered = cluster_hotspots(df, eps_m=args.eps, min_samples=args.min_samples)
 
 # heat grid per hotspot (7 x 24)
 heat = {}
@@ -43,12 +32,12 @@ offender_recs = offenders.to_dict(orient="records")
 
 here = Path(__file__).parent
 tpl = (here / "dashboard_template.html").read_text()
-tpl = tpl.replace("__HOTSPOTS__",      json.dumps(hot_recs))
-tpl = tpl.replace("__SCHEDULE__",      json.dumps(sched_recs))
-tpl = tpl.replace("__SUMMARY__",       json.dumps(summary))
-tpl = tpl.replace("__HEAT__",          json.dumps(heat))
+tpl = tpl.replace("__HOTSPOTS__",       json.dumps(hot_recs))
+tpl = tpl.replace("__SCHEDULE__",       json.dumps(sched_recs))
+tpl = tpl.replace("__SUMMARY__",        json.dumps(summary))
+tpl = tpl.replace("__HEAT__",           json.dumps(heat))
 tpl = tpl.replace("__UNDERPATROLLED__", json.dumps(under_recs))
-tpl = tpl.replace("__OFFENDERS__",     json.dumps(offender_recs))
+tpl = tpl.replace("__OFFENDERS__",      json.dumps(offender_recs))
 
 out = here / "parkwatch_dashboard.html"
 out.write_text(tpl)

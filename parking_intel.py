@@ -359,7 +359,7 @@ def run(path, out_prefix="out", min_samples=150, eps_m=60, use_osm=True):
     }
     with open(f"{out_prefix}_summary.json", "w") as f:
         json.dump(summary, f, indent=2)
-    return hot, sched, summary, offenders, under
+    return hot, sched, summary, offenders, under, clustered
 
 
 if __name__ == "__main__":
@@ -374,7 +374,7 @@ if __name__ == "__main__":
                     help="skip OSM road-type enrichment (uses violation-type severity only)")
     args = ap.parse_args()
 
-    hot, sched, summary, offenders, under = run(
+    hot, sched, summary, offenders, under, clustered = run(
         args.csv, out_prefix=args.out,
         min_samples=args.min_samples, eps_m=args.eps,
         use_osm=not args.no_osm)
